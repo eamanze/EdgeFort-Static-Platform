@@ -1,0 +1,27 @@
+environment = "dev"
+region      = "us-west-2"
+site_domain = "www.example.com"
+bucket_name = "www-example-com-static-site"
+
+tags = {
+  Project = "static-site"
+  Env     = "prod"
+}
+
+cf_price_class      = "PriceClass_100"
+default_root_object = "index.html"
+default_ttl         = 86400
+max_ttl             = 31536000
+min_ttl             = 0
+error_ttl           = 30
+waf_rate_limit      = 2000
+
+origin_path            = ""
+enable_access_logging  = true
+logs_bucket_name       = ""
+logs_retention_days    = 30
+enable_alarms          = true
+alarm_notification_email = "eamanze@cloudhight.com"
+alarm_4xx_error_rate_threshold = 5
+alarm_5xx_error_rate_threshold = 1
+alarm_waf_blocked_requests_threshold = 500

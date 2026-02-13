@@ -1,0 +1,6 @@
+environment              = "stage"
+region                   = "us-west-2"
+site_domain              = "stage.example.com"
+bucket_name              = "stage-example-com-static-site"
+alarm_notification_email = ""
+origin_path              = ""

@@ -1,0 +1,6 @@
+environment              = "prod"
+region                   = "us-west-2"
+site_domain              = "www.example.com"
+bucket_name              = "www-example-com-static-site"
+alarm_notification_email = "security-alerts@example.com"
+origin_path              = ""

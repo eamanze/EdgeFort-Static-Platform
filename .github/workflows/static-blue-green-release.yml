@@ -1,0 +1,74 @@
+name: Static Blue Green Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment"
+        required: true
+        type: choice
+        options:
+          - dev
+          - stage
+          - prod
+      color:
+        description: "Release color"
+        required: true
+        type: choice
+        options:
+          - blue
+          - green
+      release_id:
+        description: "Optional release ID (default UTC timestamp)"
+        required: false
+        type: string
+      site_dir:
+        description: "Directory containing built static assets"
+        required: true
+        default: "dist"
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.inputs.environment == 'prod' && 'production' || github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: us-west-2
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.1
+
+      - name: Terraform Init
+        run: terraform init -backend-config=environments/${{ github.event.inputs.environment }}/backend.hcl
+
+      - name: Fetch Infra Outputs
+        id: tf
+        run: |
+          terraform output -raw bucket_name > bucket_name.txt
+          terraform output -raw cloudfront_distribution_id > distribution_id.txt
+          echo "bucket_name=$(cat bucket_name.txt)" >> "$GITHUB_OUTPUT"
+          echo "distribution_id=$(cat distribution_id.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Release + Invalidate
+        run: |
+          ./scripts/deploy_blue_green.sh \
+            "${{ steps.tf.outputs.bucket_name }}" \
+            "${{ steps.tf.outputs.distribution_id }}" \
+            "${{ github.event.inputs.color }}" \
+            "${{ github.event.inputs.site_dir }}" \
+            "${{ github.event.inputs.release_id }}"

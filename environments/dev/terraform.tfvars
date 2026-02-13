@@ -1,0 +1,6 @@
+environment              = "dev"
+region                   = "us-west-2"
+site_domain              = "dev.example.com"
+bucket_name              = "dev-example-com-static-site2"
+alarm_notification_email = "eamanze@cloudhight.com"
+origin_path              = ""

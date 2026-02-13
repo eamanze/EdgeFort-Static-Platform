@@ -1,0 +1,55 @@
+stages:
+  - validate
+  - security
+  - plan
+  - deploy
+
+variables:
+  TF_IN_AUTOMATION: "true"
+  TF_ROOT: "."
+
+before_script:
+  - cd "$TF_ROOT"
+
+terraform:fmt_validate:
+  stage: validate
+  image: hashicorp/terraform:1.11.1
+  script:
+    - terraform fmt -check -recursive
+    - terraform init -backend=false
+    - terraform validate
+
+terraform:tflint:
+  stage: validate
+  image: ghcr.io/terraform-linters/tflint
+  script:
+    - tflint --init
+    - tflint --recursive
+
+terraform:tfsec:
+  stage: security
+  image: aquasec/tfsec:latest
+  script:
+    - tfsec .
+
+terraform:checkov:
+  stage: security
+  image: bridgecrew/checkov:latest
+  script:
+    - checkov -d .
+
+terraform:plan:dev:
+  stage: plan
+  image: hashicorp/terraform:1.11.1
+  script:
+    - terraform init -backend-config=environments/dev/backend.hcl
+    - terraform plan -var-file=environments/dev/terraform.tfvars
+
+terraform:deploy:prod:
+  stage: deploy
+  image: hashicorp/terraform:1.11.1
+  when: manual
+  allow_failure: false
+  script:
+    - terraform init -backend-config=environments/prod/backend.hcl
+    - terraform apply -var-file=environments/prod/terraform.tfvars -auto-approve
